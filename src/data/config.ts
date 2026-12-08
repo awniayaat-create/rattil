@@ -22,6 +22,9 @@ export const config = {
   /** ggml Whisper model for on-device recognition (see server/asr/CONVERT.md). Unset = on-device mode hidden. */
   whisperModelUrl: env(process.env.EXPO_PUBLIC_WHISPER_MODEL_URL),
   whisperModelBytes: 148_000_000,
+  /** Optional backend (accounts, sync, leaderboard, online sessions). Unset = local-only app. */
+  supabaseUrl: env(process.env.EXPO_PUBLIC_SUPABASE_URL),
+  supabaseAnonKey: env(process.env.EXPO_PUBLIC_SUPABASE_ANON_KEY),
   requestTimeoutMs: 15_000,
 } as const;
 

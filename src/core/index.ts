@@ -11,3 +11,4 @@ export * from './offline';
 export * from './tajweed';
 export * from './melody';
 export * from './stream';
+export * from './sync';

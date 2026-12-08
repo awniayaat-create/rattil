@@ -8,6 +8,7 @@ import { JsonCache } from './data/cache';
 import { config } from './data/config';
 import { RemoteQuranRepository, type QuranRepository } from './data/quranRepository';
 import { AudioLibrary } from './services/audioLibrary';
+import { createBackend, type Backend } from './services/backend';
 import { ModelManager } from './services/modelManager';
 import { OnDeviceWhisper } from './services/onDeviceWhisper';
 import { createSpeechRecognizer, type SpeechRecognizer } from './services/speech';
@@ -21,6 +22,8 @@ export interface Services {
   /** On-device recognition (whisper.cpp) and its model files. */
   models: ModelManager;
   whisper: OnDeviceWhisper;
+  /** null when no backend is configured; every online feature checks this. */
+  backend: Backend | null;
 }
 
 export function createServices(): Services {
@@ -33,6 +36,7 @@ export function createServices(): Services {
       config.whisperModelUrl ? { id: 'whisper-quran', url: config.whisperModelUrl, approxBytes: config.whisperModelBytes } : null,
     ),
     whisper: new OnDeviceWhisper(),
+    backend: createBackend(),
   };
 }
 

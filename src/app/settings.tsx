@@ -1,4 +1,5 @@
 import { Alert, Linking, Switch, Text } from 'react-native';
+import { router } from 'expo-router';
 import { useState } from 'react';
 import { FREE_DAILY_FEEDBACK, formatBytes, RECITERS } from '../core';
 import { useServices } from '../container';
@@ -14,7 +15,7 @@ export default function Settings() {
   const t = useTheme();
   const st = useSettings();
   const reset = useProgress((p) => p.reset);
-  const { audio, models, whisper } = useServices();
+  const { audio, models, whisper, backend } = useServices();
   const [modelState, setModelState] = useState<'idle' | 'downloading' | 'error'>('idle');
   const [modelInstalled, setModelInstalled] = useState(() => models.installed);
 
@@ -42,6 +43,8 @@ export default function Settings() {
 
   return (
     <Screen>
+      {backend ? <Button kind="secondary" icon="👤" label={s.account.title} onPress={() => router.push('/account')} /> : null}
+
       <Card style={{ borderColor: t.colors.accent, borderWidth: 1 }}>
         <Text style={{ color: t.colors.accent, fontWeight: '800', fontSize: 18 }}>{s.settings.pro}</Text>
         <Body muted>{s.settings.proDesc}</Body>

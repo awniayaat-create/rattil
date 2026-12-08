@@ -1,12 +1,15 @@
 import { getSurah, parseKey, summarize } from '../../core';
+import { router } from 'expo-router';
+import { useServices } from '../../container';
 import { useT } from '../../i18n';
 import { localDay } from '../../services/ids';
 import { useProgress } from '../../state/progress';
-import { Body, Card, ProgressBar, Row, Screen, Stat, Title } from '../../ui/components';
+import { Body, Button, Card, ProgressBar, Row, Screen, Stat, Title } from '../../ui/components';
 
 export default function ProgressScreen() {
   const s = useT();
   const attempts = useProgress((p) => p.attempts);
+  const { backend } = useServices();
   const sum = summarize(attempts, localDay());
   const recent = attempts.slice(-20).reverse();
 
@@ -22,6 +25,7 @@ export default function ProgressScreen() {
         <Stat label={s.progress.weeklyXp} value={sum.weeklyXp} />
         <Stat label={s.progress.league} value={s.leagues[sum.league]} />
       </Row>
+      {backend ? <Button kind="secondary" icon="🏆" label={s.account.leaderboard} onPress={() => router.push('/account')} /> : null}
       <Title>{s.progress.history}</Title>
       {recent.length === 0 ? <Body muted>{s.progress.empty}</Body> : null}
       {recent.map((a) => (

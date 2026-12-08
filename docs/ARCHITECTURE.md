@@ -84,6 +84,15 @@ the text and grades themselves, so the app still works.
 - **Auto-stop (VAD)**: `core/audio/vad.ts` is a pure, energy-based detector fed with the recorder's metering (dBFS, every 100 ms). It calibrates the noise floor, waits for speech, tolerates waqf pauses, and signals `stop` after 2.2 s of trailing silence once at least 0.7 s of speech was heard. It can be turned off in Settings.
 - **Offline library**: `services/audioLibrary.ts` stores per-ayah MP3s under `<documents>/audio/<reciter>/SSSAAA.mp3`. Downloads go through a `.part` temp file so a half-written file is never served, and run four at a time. `resolve()` returns the local file when present, otherwise the CDN URL, so every player works offline without changes.
 
+## Backend (optional, Supabase)
+When `EXPO_PUBLIC_SUPABASE_URL` and `EXPO_PUBLIC_SUPABASE_ANON_KEY` are set, `services/backend` enables the following. Without them the app stays fully local and every online entry point is hidden.
+- **Accounts**: each device signs in anonymously, so sync works without sign-up. Users can then link an email (`updateUser`) to keep their progress on a new device.
+- **Sync**: attempts carry client-generated ids, so uploads are idempotent upserts. `useAutoSync` runs on launch, on foreground, and 3 s after each attempt. `mergeAttempts` de-duplicates.
+- **Leaderboard**: the `weekly_leaderboard()` RPC (security definer) returns display names and XP only, never raw attempts. `xp_for()` in SQL mirrors `xpFor()` in TypeScript.
+- **Recite together online**: an append-only `session_events` log that clients replay through the same pure `reduceSession` reducer used offline, so every device converges on the same state. Supabase Realtime pushes inserts, and a backfill on (re)subscribe lets late joiners catch up. `EventCursor` drops duplicates. Sessions are discoverable only by their 6-character code (`join_session()` RPC).
+- **Security**: RLS is enabled on every table. `supabase/tests/rls_test.sql` checks isolation, constraints, the leaderboard and joining in CI against a real Supabase Postgres (`supabase db start`).
+- Known limitation: scores are computed on the client, so a modified client could inflate its XP. Server-side verification belongs to the ASR service (it already sees the audio) and is on the roadmap.
+
 ## State & persistence
 - **Server state** (Quran text, words): TanStack Query in memory, plus a
   versioned `JsonCache` over AsyncStorage. The text never changes, so cache
