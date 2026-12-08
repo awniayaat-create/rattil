@@ -31,6 +31,7 @@ export function useRecitationFeedback() {
   const { speech, quran } = useServices();
   const reciterId = useSettings((s) => s.reciterId);
   const pro = useSettings((s) => s.pro);
+  const tier = useSettings((s) => s.tier);
   const { record, consumeFeedback, feedbackUsedToday } = useProgress.getState();
 
   return useMutation<RecitationResult, Error, Args>({
@@ -39,7 +40,7 @@ export function useRecitationFeedback() {
       if (!tr) {
         // Server recognition costs us compute, so it is metered for free users; on-device is unlimited.
         if (speech.kind === 'self-check' || !a.audioUri) throw new SpeechUnavailableError();
-        if (!canRequestFeedback({ pro }, feedbackUsedToday())) throw new FeedbackLimitError();
+        if (!canRequestFeedback({ pro, tier }, feedbackUsedToday())) throw new FeedbackLimitError();
         tr = await speech.transcribe(a.audioUri, { hint: a.ayahKey, referenceUrl: quran.audioUrl(parseKey(a.ayahKey), reciterId) });
         consumeFeedback();
       }

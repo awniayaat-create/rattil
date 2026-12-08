@@ -44,12 +44,13 @@ export default function Settings() {
   return (
     <Screen>
       {backend ? <Button kind="secondary" icon="👤" label={s.account.title} onPress={() => router.push('/account')} /> : null}
+      {backend ? <Button kind="secondary" icon="🎓" label={s.teacher.title} onPress={() => router.push('/teacher')} /> : null}
 
       <Card style={{ borderColor: t.colors.accent, borderWidth: 1 }}>
         <Text style={{ color: t.colors.accent, fontWeight: '800', fontSize: 18 }}>{s.settings.pro}</Text>
         <Body muted>{s.settings.proDesc}</Body>
         <Body muted>{`Free: ${FREE_DAILY_FEEDBACK}/day`}</Body>
-        {st.pro ? <Body>{s.settings.active}</Body> : <Button label={s.settings.subscribe} onPress={() => st.set({ pro: true })} />}
+        {st.pro ? <Body>{s.settings.active}</Body> : <Button label={s.settings.subscribe} onPress={() => router.push('/paywall')} />}
       </Card>
 
       <Card>
@@ -60,7 +61,7 @@ export default function Settings() {
               key={r.id}
               label={`${r.nameAr}${r.pro && !st.pro ? ' 🔒' : ''}`}
               selected={st.reciterId === r.id}
-              onPress={() => (r.pro && !st.pro ? undefined : st.set({ reciterId: r.id }))}
+              onPress={() => (r.pro && !st.pro ? router.push('/paywall') : st.set({ reciterId: r.id }))}
             />
           ))}
         </Row>
