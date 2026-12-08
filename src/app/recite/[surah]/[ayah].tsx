@@ -12,7 +12,7 @@ export default function ReciteScreen() {
   const params = useLocalSearchParams<{ surah: string; ayah: string }>();
   const ref: AyahRef = { surah: Number(params.surah), ayah: Number(params.ayah) };
   const s = useT();
-  const { quran } = useServices();
+  const { audio } = useServices();
   const reciterId = useSettings((st) => st.reciterId);
   const q = useSurahAyahs(isValidRef(ref) ? ref.surah : 1);
   const [mask, setMask] = useState<MaskLevel>(0);
@@ -39,7 +39,7 @@ export default function ReciteScreen() {
           key={ayah.key + mask}
           ayahKey={ayah.key}
           expectedText={ayah.text}
-          referenceUrl={quran.audioUrl(ref, reciterId)}
+          referenceUrl={audio.resolve(ref, reciterId)}
           mode="recite"
           mask={mask}
         />

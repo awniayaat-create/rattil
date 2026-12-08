@@ -1,11 +1,12 @@
 import * as Haptics from 'expo-haptics';
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Text } from 'react-native';
 import type { MaskLevel, PracticeMode, RecitationResult } from '../core';
 import { visibilityMask, splitDisplayWords } from '../core';
 import { useT } from '../i18n';
 import { SpeechUnavailableError } from '../services/speech';
 import { useProgress } from '../state/progress';
+import { useSettings } from '../state/settings';
 import { Body, Button, Card, Row } from '../ui/components';
 import { QuranText } from '../ui/QuranText';
 import { useTheme } from '../ui/theme';
@@ -33,7 +34,9 @@ export function RecitationPanel({ ayahKey, expectedText, referenceUrl, mode, mas
   const s = useT();
   const t = useTheme();
   const player = useAyahPlayer(referenceUrl);
-  const rec = useRecitationRecorder();
+  const autoStop = useSettings((st) => st.autoStop);
+  const stopRef = useRef<() => void>(() => undefined);
+  const rec = useRecitationRecorder({ onSilence: autoStop ? () => stopRef.current() : undefined });
   const feedback = useRecitationFeedback();
   const recordAttempt = useProgress((st) => st.record);
   const [result, setResult] = useState<RecitationResult | null>(null);
@@ -52,6 +55,7 @@ export function RecitationPanel({ ayahKey, expectedText, referenceUrl, mode, mas
   };
 
   const onStop = async () => {
+    if (rec.phase !== 'recording') return; // manual stop and auto-stop may race
     const { uri, durationSec } = await rec.stop();
     if (!uri) return;
     feedback.mutate(
@@ -71,6 +75,10 @@ export function RecitationPanel({ ayahKey, expectedText, referenceUrl, mode, mas
       },
     );
   };
+
+  useEffect(() => {
+    stopRef.current = () => void onStop();
+  });
 
   const selfGrade = (score: number) => {
     recordAttempt({ ayahKey, mode, score, grade: score >= 95 ? 'excellent' : score >= 80 ? 'good' : 'fair' });

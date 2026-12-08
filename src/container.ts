@@ -7,18 +7,23 @@ import { createContext, useContext } from 'react';
 import { JsonCache } from './data/cache';
 import { config } from './data/config';
 import { RemoteQuranRepository, type QuranRepository } from './data/quranRepository';
+import { AudioLibrary } from './services/audioLibrary';
 import { createSpeechRecognizer, type SpeechRecognizer } from './services/speech';
 import { asyncStorageStore } from './services/storage';
 
 export interface Services {
   quran: QuranRepository;
   speech: SpeechRecognizer;
+  /** Recitation audio: local file when downloaded, CDN otherwise. */
+  audio: AudioLibrary;
 }
 
 export function createServices(): Services {
+  const quran = new RemoteQuranRepository(config, new JsonCache(asyncStorageStore, 1));
   return {
-    quran: new RemoteQuranRepository(config, new JsonCache(asyncStorageStore, 1)),
+    quran,
     speech: createSpeechRecognizer(config.asrUrl, config.asrApiKey),
+    audio: new AudioLibrary((ref, reciterId) => quran.audioUrl(ref, reciterId)),
   };
 }
 

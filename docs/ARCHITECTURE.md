@@ -66,6 +66,10 @@ app. The `SpeechRecognizer` interface lets us add an on-device implementation
 ASR is configured, the app falls back to **self-check mode**: the user reveals
 the text and grades themselves, so the app still works.
 
+## Recording & offline audio
+- **Auto-stop (VAD)**: `core/audio/vad.ts` is a pure, energy-based detector fed with the recorder's metering (dBFS, every 100 ms). It calibrates the noise floor, waits for speech, tolerates waqf pauses, and signals `stop` after 2.2 s of trailing silence once at least 0.7 s of speech was heard. It can be turned off in Settings.
+- **Offline library**: `services/audioLibrary.ts` stores per-ayah MP3s under `<documents>/audio/<reciter>/SSSAAA.mp3`. Downloads go through a `.part` temp file so a half-written file is never served, and run four at a time. `resolve()` returns the local file when present, otherwise the CDN URL, so every player works offline without changes.
+
 ## State & persistence
 - **Server state** (Quran text, words): TanStack Query in memory, plus a
   versioned `JsonCache` over AsyncStorage. The text never changes, so cache
