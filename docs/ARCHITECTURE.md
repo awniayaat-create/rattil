@@ -1,0 +1,94 @@
+# Architecture
+
+Rattil is an Expo (React Native) app written in strict TypeScript. The code is
+layered so the parts that matter most (scoring, memorisation, progress) are
+plain TypeScript functions with unit tests, and every external dependency
+(content APIs, speech recognition, billing, storage) sits behind an interface.
+
+```
+┌──────────────────────────────────────────────────────────────┐
+│ src/app/          Expo Router screens (thin, declarative)    │
+├──────────────────────────────────────────────────────────────┤
+│ src/features/     Feature hooks & composite components       │
+│                   (RecitationPanel, useRecitationFeedback…)  │
+├───────────────┬──────────────────────────┬───────────────────┤
+│ src/state/    │ src/data/                │ src/services/     │
+│ zustand +     │ QuranRepository, cache,  │ speech (ASR),     │
+│ persistence   │ HTTP, DTO mappers        │ audio, reminders, │
+│               │                          │ entitlements      │
+├───────────────┴──────────────────────────┴───────────────────┤
+│ src/core/         Pure domain — NO React/RN/Expo imports      │
+│   quran/  text/  scoring/  memorization/  progress/          │
+│   together/  entitlements/                                   │
+└──────────────────────────────────────────────────────────────┘
+          src/container.ts — composition root (DI)
+```
+
+## Dependency rule
+Imports point downwards only. `src/core` imports nothing outside itself, so it
+can be reused in a web dashboard, the ASR server (via a TS port), or a
+teacher's portal.
+
+## The recitation pipeline
+
+```
+record (expo-audio, m4a) ─▶ SpeechRecognizer.transcribe() ─▶ transcript
+                                                              │
+Uthmani ayah text (never altered) ─────────────────────────────┤
+                                                              ▼
+           scoreRecitation(): normalise → align → classify → score
+                                                              │
+                     WordFeedback[] + score + grade + pace ◀──┘
+                                                              │
+           useProgress.record() → attempts + SM-2 card update
+```
+
+### Scoring engine (`src/core/scoring`)
+1. **Normalisation**: both sides go through `normalizeArabic(..., { dropAlef: true })`,
+   which removes harakat and Quranic marks, unifies hamza/alef forms, and drops
+   alef so Uthmani spelling (ٱلْعَٰلَمِينَ) and imlāʾī spelling (العالمين) give the same skeleton.
+2. **Alignment**: Needleman–Wunsch over words, with 1:1 substitutions and also
+   1:2 / 2:1 merges (above a 0.9 similarity bar), because the two orthographies
+   split some words differently (يَٰٓأَيُّهَا ↔ يا أيها).
+3. **Classification**: `correct` (identical skeleton), `close` (similarity ≥ 0.75, a
+   one-letter slip, worth half a point), `wrong`, `missed`, `extra`.
+4. **Score**: `(correct + 0.5·close) / expected − min(0.2, 0.05·extras)`, scaled to 0–100.
+   Grades: excellent ≥ 95, good ≥ 80, fair ≥ 60.
+5. **Pace**: user duration ÷ reference duration (<0.75 fast, >1.5 slow).
+6. `followProgress()` drives live word highlighting from a partial transcript.
+   `rankCandidates()` detects which ayah was recited.
+
+### Why the ASR is remote first
+The scoring engine only needs a transcript. A self-hosted Quran-tuned Whisper
+(`server/asr`) gives good accuracy today without adding hundreds of MB to the
+app. The `SpeechRecognizer` interface lets us add an on-device implementation
+(whisper.rn with a quantised model) without touching UI or scoring. When no
+ASR is configured, the app falls back to **self-check mode**: the user reveals
+the text and grades themselves, so the app still works.
+
+## State & persistence
+- **Server state** (Quran text, words): TanStack Query in memory, plus a
+  versioned `JsonCache` over AsyncStorage. The text never changes, so cache
+  entries never expire. Bump the version to invalidate them.
+- **Client state** (settings, attempts, SRS cards, feedback quota): zustand
+  `persist` stores. Attempts are capped at 5,000 to bound storage.
+
+## Extensibility seams
+| Seam | Interface | Today | Next |
+|---|---|---|---|
+| Content | `QuranRepository` | `RemoteQuranRepository` (alquran.cloud + quran.com) | Bundled SQLite mushaf for offline |
+| ASR | `SpeechRecognizer` | `HttpSpeechRecognizer`, `SelfCheckRecognizer` | On-device whisper, streaming |
+| Billing | `EntitlementProvider` | Local flag | RevenueCat |
+| Realtime | `SessionTransport` | Local pass-the-phone reducer | Supabase Realtime / WebSocket |
+| Storage | `KeyValueStore` | AsyncStorage | MMKV / SQLite |
+
+## Quality gates
+- `npm run typecheck`: `tsc --noEmit`, strict mode.
+- `npm run lint`: eslint-config-expo.
+- `npm test`: Vitest over `src/core` and `src/data`.
+- CI: `.github/workflows/ci.yml` runs all three on every PR, and also compiles the ASR service.
+
+## Internationalisation
+Arabic and English string tables (`src/i18n/strings.ts`), typed so a missing
+key is a compile error. RTL is enabled with the `expo-localization` plugin
+(`supportsRTL`), and Quran text always renders RTL whatever the UI language.
