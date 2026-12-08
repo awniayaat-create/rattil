@@ -1,4 +1,5 @@
 import * as Haptics from 'expo-haptics';
+import { router } from 'expo-router';
 import { useEffect, useRef, useState, type MutableRefObject } from 'react';
 import { Text } from 'react-native';
 import type { MaskLevel, PracticeMode, RecitationResult } from '../core';
@@ -155,6 +156,7 @@ function PanelBody({
         <Card>
           <Text style={{ color: t.colors.accent, fontWeight: '700' }}>{s.settings.pro}</Text>
           <Body>{s.practice.limitReached}</Body>
+          <Button label={s.settings.subscribe} onPress={() => router.push('/paywall')} />
         </Card>
       ) : null}
       {feedback.error && !(feedback.error instanceof FeedbackLimitError) && !(feedback.error instanceof SpeechUnavailableError) ? (

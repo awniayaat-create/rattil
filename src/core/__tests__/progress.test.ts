@@ -57,3 +57,21 @@ describe('entitlements', () => {
     expect(canRequestFeedback({ pro: true }, 999)).toBe(true);
   });
 });
+
+describe('tiers', async () => {
+  const { annualSavingsPercent, hasFeature, remainingFeedback, tierFromEntitlements } = await import('../entitlements');
+  it('maps entitlements to tiers and features', () => {
+    expect(tierFromEntitlements([])).toBe('free');
+    expect(tierFromEntitlements(['pro'])).toBe('pro');
+    expect(tierFromEntitlements(['pro', 'family'])).toBe('family');
+    expect(hasFeature({ pro: true, tier: 'family' }, 'family-sharing')).toBe(true);
+    expect(hasFeature({ pro: true }, 'family-sharing')).toBe(false);
+    expect(hasFeature({ pro: false }, 'all-reciters')).toBe(false);
+    expect(remainingFeedback({ pro: false }, 20)).toBe(0);
+    expect(remainingFeedback({ pro: true, tier: 'pro' }, 20)).toBe('unlimited');
+  });
+  it('computes annual savings', () => {
+    expect(annualSavingsPercent(2.99, 24.99)).toBe(30);
+    expect(annualSavingsPercent(0, 10)).toBe(0);
+  });
+});

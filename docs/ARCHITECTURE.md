@@ -93,6 +93,10 @@ When `EXPO_PUBLIC_SUPABASE_URL` and `EXPO_PUBLIC_SUPABASE_ANON_KEY` are set, `se
 - **Security**: RLS is enabled on every table. `supabase/tests/rls_test.sql` checks isolation, constraints, the leaderboard and joining in CI against a real Supabase Postgres (`supabase db start`).
 - Known limitation: scores are computed on the client, so a modified client could inflate its XP. Server-side verification belongs to the ASR service (it already sees the audio) and is on the roadmap.
 
+## Subscriptions & classes
+- `services/entitlements.ts`: `RevenueCatEntitlementProvider` is used when platform keys exist, otherwise `LocalEntitlementProvider` (demo mode). A `BillingAgent` in the root layout logs into RevenueCat with the Supabase user id and mirrors the tier (`free`, `pro`, `family`) into settings. Tier and feature rules are in `core/entitlements`. See `docs/BILLING.md`.
+- **Classes (teacher dashboard)**: `classes` and `class_members` tables (migration 0002). Students join with `join_class(code)`. The `class_progress()` RPC gives the teacher per-student aggregates (weekly attempts and average, mastered ayahs, last active) and never raw attempts. Cross-table policies use security-definer helpers to avoid RLS recursion. `supabase/tests/classes_test.sql` covers this in CI.
+
 ## State & persistence
 - **Server state** (Quran text, words): TanStack Query in memory, plus a
   versioned `JsonCache` over AsyncStorage. The text never changes, so cache

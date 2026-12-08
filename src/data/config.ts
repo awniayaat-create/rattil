@@ -25,6 +25,9 @@ export const config = {
   /** Optional backend (accounts, sync, leaderboard, online sessions). Unset = local-only app. */
   supabaseUrl: env(process.env.EXPO_PUBLIC_SUPABASE_URL),
   supabaseAnonKey: env(process.env.EXPO_PUBLIC_SUPABASE_ANON_KEY),
+  /** RevenueCat public SDK keys. Unset = local (simulated) purchases. */
+  revenueCatIosKey: env(process.env.EXPO_PUBLIC_RC_IOS_KEY),
+  revenueCatAndroidKey: env(process.env.EXPO_PUBLIC_RC_ANDROID_KEY),
   requestTimeoutMs: 15_000,
 } as const;
 

@@ -9,6 +9,8 @@ import { config } from './data/config';
 import { RemoteQuranRepository, type QuranRepository } from './data/quranRepository';
 import { AudioLibrary } from './services/audioLibrary';
 import { createBackend, type Backend } from './services/backend';
+import { createEntitlementProvider, type EntitlementProvider } from './services/entitlements';
+import { useSettings } from './state/settings';
 import { ModelManager } from './services/modelManager';
 import { OnDeviceWhisper } from './services/onDeviceWhisper';
 import { createSpeechRecognizer, type SpeechRecognizer } from './services/speech';
@@ -24,6 +26,7 @@ export interface Services {
   whisper: OnDeviceWhisper;
   /** null when no backend is configured; every online feature checks this. */
   backend: Backend | null;
+  billing: EntitlementProvider;
 }
 
 export function createServices(): Services {
@@ -37,6 +40,10 @@ export function createServices(): Services {
     ),
     whisper: new OnDeviceWhisper(),
     backend: createBackend(),
+    billing: createEntitlementProvider(
+      () => useSettings.getState().tier,
+      (t) => useSettings.getState().setTier(t),
+    ),
   };
 }
 
