@@ -8,6 +8,9 @@ export interface WordFeedback {
   expected: string;
   /** What the recogniser heard, if anything. */
   heard?: string;
+  /** Position of the heard token(s) in the (meaningful) recogniser output. */
+  heardIndex?: number;
+  heardCount?: number;
 }
 
 export type Grade = 'excellent' | 'good' | 'fair' | 'retry';
@@ -22,4 +25,8 @@ export interface RecitationResult {
   completion: number;
   grade: Grade;
   pace?: Pace;
+  /** Tajweed length checks (needs word timings from the recogniser). */
+  tajweed?: import('../tajweed').TajweedHint[];
+  /** 0–100 melody similarity to the reference reciter (needs pitch tracks). */
+  melody?: number;
 }

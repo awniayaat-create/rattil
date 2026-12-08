@@ -1,13 +1,14 @@
 import { Text, View } from 'react-native';
-import type { RecitationResult, WordStatus } from '../core';
+import { splitDisplayWords, type RecitationResult, type WordStatus } from '../core';
 import { useT } from '../i18n';
 import { Body, Card, ProgressBar, Row } from '../ui/components';
 import { useTheme } from '../ui/theme';
 
-export function FeedbackView({ result }: { result: RecitationResult }) {
+export function FeedbackView({ result, expectedText }: { result: RecitationResult; expectedText: string }) {
   const t = useTheme();
   const s = useT();
   const legend: WordStatus[] = ['correct', 'close', 'wrong', 'missed', 'extra'];
+  const words = splitDisplayWords(expectedText);
   const extras = result.words.filter((w) => w.status === 'extra' && w.heard);
 
   return (
@@ -28,6 +29,25 @@ export function FeedbackView({ result }: { result: RecitationResult }) {
           </View>
         ))}
       </Row>
+      {result.melody !== undefined ? (
+        <View style={{ gap: 4 }}>
+          <Body muted>{`${s.feedback.melody}: ${result.melody}%`}</Body>
+          <ProgressBar value={result.melody / 100} />
+        </View>
+      ) : null}
+      {result.tajweed?.length ? (
+        <View style={{ gap: 4 }}>
+          <Body>{s.feedback.tajweed}</Body>
+          {result.tajweed.every((h) => h.issue === 'ok') ? <Body muted>{s.feedback.tajweedOk}</Body> : null}
+          {result.tajweed
+            .filter((h) => h.issue !== 'ok')
+            .map((h) => (
+              <Text key={`${h.wordIndex}-${h.rule}`} style={{ color: t.colors.close, fontSize: t.font.small }}>
+                {`• ${words[h.wordIndex] ?? ''} — ${s.feedback.rules[h.rule]}: ${s.feedback.tooShort}`}
+              </Text>
+            ))}
+        </View>
+      ) : null}
       <Body muted style={{ fontSize: t.font.small }}>{s.feedback.disclaimer}</Body>
     </Card>
   );

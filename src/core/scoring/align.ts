@@ -14,6 +14,11 @@ const COST = {
 
 type MatchKind = 'correct' | 'close' | 'wrong';
 
+/** Tokens with no Arabic letters (punctuation, digits) are ignored by the aligner. */
+export function isMeaningfulToken(word: string): boolean {
+  return skeleton(word).length > 0;
+}
+
 function skeleton(word: string): string {
   return normalizeArabic(word, { dropAlef: true }).replace(/\s/g, '');
 }
@@ -87,12 +92,12 @@ export function alignWords(expectedDisplay: readonly string[], heardRaw: readonl
       out.push({ status: 'missed', index: i, expected: expectedDisplay[i]! });
     } else if (step.op === 'ins') {
       j -= 1;
-      out.push({ status: 'extra', index: -1, expected: '', heard: heardShown[j] });
+      out.push({ status: 'extra', index: -1, expected: '', heard: heardShown[j], heardIndex: j, heardCount: 1 });
     } else {
       const heard = heardShown.slice(j - step.dj, j).join(' ');
       // Emit consumed expected words last-to-first; the list is reversed below.
       for (let idx = i - 1; idx >= i - step.di; idx--) {
-        out.push({ status: step.kind, index: idx, expected: expectedDisplay[idx]!, heard });
+        out.push({ status: step.kind, index: idx, expected: expectedDisplay[idx]!, heard, heardIndex: j - step.dj, heardCount: step.dj });
       }
       i -= step.di;
       j -= step.dj;
