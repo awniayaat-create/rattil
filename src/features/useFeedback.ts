@@ -1,5 +1,5 @@
 import { useMutation } from '@tanstack/react-query';
-import { canRequestFeedback, scoreRecitation, type PracticeMode, type RecitationResult } from '../core';
+import { analyzeRecitation, canRequestFeedback, parseKey, type PracticeMode, type RecitationResult } from '../core';
 import { useServices } from '../container';
 import { SpeechUnavailableError } from '../services/speech';
 import { useProgress } from '../state/progress';
@@ -26,7 +26,8 @@ interface Args {
  * Errors are typed so the UI can switch to self-check or the upgrade prompt.
  */
 export function useRecitationFeedback() {
-  const { speech } = useServices();
+  const { speech, quran } = useServices();
+  const reciterId = useSettings((s) => s.reciterId);
   const pro = useSettings((s) => s.pro);
   const { record, consumeFeedback, feedbackUsedToday } = useProgress.getState();
 
@@ -34,11 +35,13 @@ export function useRecitationFeedback() {
     mutationFn: async (a) => {
       if (speech.kind === 'self-check') throw new SpeechUnavailableError();
       if (!canRequestFeedback({ pro }, feedbackUsedToday())) throw new FeedbackLimitError();
-      const tr = await speech.transcribe(a.audioUri, { hint: a.ayahKey });
+      const tr = await speech.transcribe(a.audioUri, { hint: a.ayahKey, referenceUrl: quran.audioUrl(parseKey(a.ayahKey), reciterId) });
       consumeFeedback();
-      const result = scoreRecitation({
+      const result = analyzeRecitation({
         expectedText: a.expectedText,
         transcript: tr.text,
+        words: tr.words,
+        pitch: tr.pitch,
         userDurationSec: a.userDurationSec ?? tr.durationSec,
         referenceDurationSec: a.referenceDurationSec,
       });

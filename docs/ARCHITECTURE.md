@@ -58,6 +58,12 @@ Uthmani ayah text (never altered) ───────────────�
 6. `followProgress()` drives live word highlighting from a partial transcript.
    `rankCandidates()` detects which ayah was recited.
 
+### Tajweed & melody (`src/core/tajweed`, `src/core/melody`)
+- `findTajweed()` reads the Uthmani marks to locate madd (lazim 6, muttasil and munfasil 4–5, other 4), ghunna, ikhfa, idgham, iqlab and qalqala in riwayat Hafs. It is a heuristic coaching aid.
+- `checkTiming()` uses the word timestamps from `/v1/analyze`. It measures the reciter's own tempo (seconds per letter on words without length rules) and flags a length rule held for less than 80% of its expected duration.
+- Melody: `yin()` gives an f0 estimate on-device, and the server sends pYIN tracks. `melodySimilarity()` converts both tracks to semitones relative to their median (so the key doesn't matter), smooths and downsamples them, then compares them with banded DTW (so tempo doesn't matter). The result is a 0–100 score.
+- `analyzeRecitation()` combines accuracy, tajweed and melody. Any part missing from the recogniser is simply skipped.
+
 ### Why the ASR is remote first
 The scoring engine only needs a transcript. A self-hosted Quran-tuned Whisper
 (`server/asr`) gives good accuracy today without adding hundreds of MB to the

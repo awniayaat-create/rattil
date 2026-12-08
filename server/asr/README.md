@@ -12,6 +12,8 @@ EXPO_PUBLIC_ASR_URL=http://<host>:8000
 EXPO_PUBLIC_ASR_KEY=change-me
 ```
 
+- `POST /v1/analyze` returns the transcript plus Whisper word timestamps and pYIN pitch tracks for the user and (optionally) the reference recitation. The app uses them for tajweed length checks and melody similarity.
+- Reference audio is fetched only over https from `ALLOWED_REF_HOSTS` (default `cdn.islamic.network`), and cached per URL.
 - Model: [`tarteel-ai/whisper-base-ar-quran`](https://huggingface.co/tarteel-ai/whisper-base-ar-quran) (Apache-2.0). Override with `MODEL_ID`.
 - Limits: `MAX_BYTES` (10 MB) and `MAX_SECONDS` (90 s) per request.
 - Privacy: audio is decoded in memory and never written to disk.

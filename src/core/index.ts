@@ -8,3 +8,5 @@ export * from './together';
 export * from './entitlements';
 export * from './audio';
 export * from './offline';
+export * from './tajweed';
+export * from './melody';

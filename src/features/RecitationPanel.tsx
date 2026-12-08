@@ -127,7 +127,7 @@ export function RecitationPanel({ ayahKey, expectedText, referenceUrl, mode, mas
         </Card>
       ) : null}
 
-      {result ? <FeedbackView result={result} /> : null}
+      {result ? <FeedbackView result={result} expectedText={expectedText} /> : null}
     </>
   );
 }
