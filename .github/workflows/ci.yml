@@ -18,6 +18,8 @@ jobs:
       - run: npm run typecheck
       - run: npm run lint
       - run: npm test
+      # Catches missing polyfills / unresolvable native-module imports that tsc can't see.
+      - run: npx expo export --platform android --output-dir /tmp/bundle
 
   asr:
     runs-on: ubuntu-latest

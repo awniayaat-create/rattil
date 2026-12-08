@@ -19,6 +19,9 @@ export const config = {
   /** Speech-recognition service (see server/asr). Unset = self-check mode. */
   asrUrl: env(process.env.EXPO_PUBLIC_ASR_URL),
   asrApiKey: env(process.env.EXPO_PUBLIC_ASR_KEY),
+  /** ggml Whisper model for on-device recognition (see server/asr/CONVERT.md). Unset = on-device mode hidden. */
+  whisperModelUrl: env(process.env.EXPO_PUBLIC_WHISPER_MODEL_URL),
+  whisperModelBytes: 148_000_000,
   requestTimeoutMs: 15_000,
 } as const;
 

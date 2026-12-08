@@ -8,6 +8,8 @@ import { JsonCache } from './data/cache';
 import { config } from './data/config';
 import { RemoteQuranRepository, type QuranRepository } from './data/quranRepository';
 import { AudioLibrary } from './services/audioLibrary';
+import { ModelManager } from './services/modelManager';
+import { OnDeviceWhisper } from './services/onDeviceWhisper';
 import { createSpeechRecognizer, type SpeechRecognizer } from './services/speech';
 import { asyncStorageStore } from './services/storage';
 
@@ -16,6 +18,9 @@ export interface Services {
   speech: SpeechRecognizer;
   /** Recitation audio: local file when downloaded, CDN otherwise. */
   audio: AudioLibrary;
+  /** On-device recognition (whisper.cpp) and its model files. */
+  models: ModelManager;
+  whisper: OnDeviceWhisper;
 }
 
 export function createServices(): Services {
@@ -24,6 +29,10 @@ export function createServices(): Services {
     quran,
     speech: createSpeechRecognizer(config.asrUrl, config.asrApiKey),
     audio: new AudioLibrary((ref, reciterId) => quran.audioUrl(ref, reciterId)),
+    models: new ModelManager(
+      config.whisperModelUrl ? { id: 'whisper-quran', url: config.whisperModelUrl, approxBytes: config.whisperModelBytes } : null,
+    ),
+    whisper: new OnDeviceWhisper(),
   };
 }
 

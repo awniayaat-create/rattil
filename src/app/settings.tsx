@@ -5,7 +5,7 @@ import { useServices } from '../container';
 import { useT } from '../i18n';
 import { cancelDailyReminder, scheduleDailyReminder } from '../services/reminders';
 import { useProgress } from '../state/progress';
-import { useSettings, type Lang, type ThemePref } from '../state/settings';
+import { useSettings, type AsrMode, type Lang, type ThemePref } from '../state/settings';
 import { Body, Button, Card, Chip, Row, Screen, Title } from '../ui/components';
 import { useTheme } from '../ui/theme';
 
@@ -14,7 +14,20 @@ export default function Settings() {
   const t = useTheme();
   const st = useSettings();
   const reset = useProgress((p) => p.reset);
-  const { audio } = useServices();
+  const { audio, models, whisper } = useServices();
+  const [modelState, setModelState] = useState<'idle' | 'downloading' | 'error'>('idle');
+  const [modelInstalled, setModelInstalled] = useState(() => models.installed);
+
+  const downloadModel = async () => {
+    setModelState('downloading');
+    try {
+      await models.download();
+      setModelInstalled(true);
+      setModelState('idle');
+    } catch {
+      setModelState('error');
+    }
+  };
   const [bytes, setBytes] = useState(() => audio.totalBytes());
 
   const toggleReminder = async (enabled: boolean) => {
@@ -79,6 +92,46 @@ export default function Settings() {
           </Row>
         </Row>
       </Card>
+
+      {models.available ? (
+        <Card>
+          <Title style={{ fontSize: 16 }}>{s.settings.asr}</Title>
+          <Row>
+            {(['auto', 'on-device', 'server'] as AsrMode[]).map((m) => (
+              <Chip
+                key={m}
+                label={m === 'auto' ? s.settings.asrAuto : m === 'on-device' ? s.settings.asrDevice : s.settings.asrServer}
+                selected={st.asrMode === m}
+                onPress={() => st.set({ asrMode: m })}
+              />
+            ))}
+          </Row>
+          <Body muted>{s.settings.asrDeviceDesc}</Body>
+          <Row style={{ justifyContent: 'space-between' }}>
+            <Body>{modelInstalled ? `✓ ${s.settings.modelInstalled}` : modelState === 'downloading' ? s.settings.modelDownloading : s.settings.model}</Body>
+            {modelInstalled ? (
+              <Button
+                kind="secondary"
+                label={s.offline.remove}
+                onPress={async () => {
+                  await whisper.release();
+                  models.remove();
+                  setModelInstalled(false);
+                }}
+              />
+            ) : (
+              <Button
+                kind="secondary"
+                icon="⬇︎"
+                label={`${s.settings.modelDownload} (${formatBytes(models.model?.approxBytes ?? 0)})`}
+                disabled={modelState === 'downloading'}
+                onPress={downloadModel}
+              />
+            )}
+          </Row>
+          {modelState === 'error' ? <Body muted>{s.common.error}</Body> : null}
+        </Card>
+      ) : null}
 
       <Card>
         <Row style={{ justifyContent: 'space-between' }}>

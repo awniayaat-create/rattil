@@ -1,7 +1,7 @@
 import { useMutation } from '@tanstack/react-query';
 import { analyzeRecitation, canRequestFeedback, parseKey, type PracticeMode, type RecitationResult } from '../core';
 import { useServices } from '../container';
-import { SpeechUnavailableError } from '../services/speech';
+import { SpeechUnavailableError, type Transcript } from '../services/speech';
 import { useProgress } from '../state/progress';
 import { useSettings } from '../state/settings';
 
@@ -13,12 +13,14 @@ export class FeedbackLimitError extends Error {
 }
 
 interface Args {
-  audioUri: string;
+  audioUri: string | null;
   expectedText: string;
   ayahKey: string;
   mode: PracticeMode;
   userDurationSec?: number;
   referenceDurationSec?: number;
+  /** Already-recognised transcript (on-device capture); skips the server call. */
+  transcript?: Transcript;
 }
 
 /**
@@ -33,10 +35,14 @@ export function useRecitationFeedback() {
 
   return useMutation<RecitationResult, Error, Args>({
     mutationFn: async (a) => {
-      if (speech.kind === 'self-check') throw new SpeechUnavailableError();
-      if (!canRequestFeedback({ pro }, feedbackUsedToday())) throw new FeedbackLimitError();
-      const tr = await speech.transcribe(a.audioUri, { hint: a.ayahKey, referenceUrl: quran.audioUrl(parseKey(a.ayahKey), reciterId) });
-      consumeFeedback();
+      let tr = a.transcript;
+      if (!tr) {
+        // Server recognition costs us compute, so it is metered for free users; on-device is unlimited.
+        if (speech.kind === 'self-check' || !a.audioUri) throw new SpeechUnavailableError();
+        if (!canRequestFeedback({ pro }, feedbackUsedToday())) throw new FeedbackLimitError();
+        tr = await speech.transcribe(a.audioUri, { hint: a.ayahKey, referenceUrl: quran.audioUrl(parseKey(a.ayahKey), reciterId) });
+        consumeFeedback();
+      }
       const result = analyzeRecitation({
         expectedText: a.expectedText,
         transcript: tr.text,
