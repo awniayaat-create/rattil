@@ -1,0 +1,141 @@
+import type { Surah } from './types';
+
+/**
+ * Static surah metadata (Hafs ʿan ʿĀṣim, Madani numbering — 6236 ayahs).
+ * Shipped with the app so navigation works fully offline; ayah text is
+ * fetched lazily and cached (see src/data).
+ *
+ * Tuple: [arabic name, transliteration, ayah count, revelation place]
+ */
+type Row = readonly [string, string, number, 'meccan' | 'medinan'];
+
+const M = 'meccan' as const;
+const D = 'medinan' as const;
+
+const ROWS: readonly Row[] = [
+  ['الفاتحة', 'Al-Fatihah', 7, M],
+  ['البقرة', 'Al-Baqarah', 286, D],
+  ['آل عمران', "Ali 'Imran", 200, D],
+  ['النساء', 'An-Nisa', 176, D],
+  ['المائدة', "Al-Ma'idah", 120, D],
+  ['الأنعام', "Al-An'am", 165, M],
+  ['الأعراف', "Al-A'raf", 206, M],
+  ['الأنفال', 'Al-Anfal', 75, D],
+  ['التوبة', 'At-Tawbah', 129, D],
+  ['يونس', 'Yunus', 109, M],
+  ['هود', 'Hud', 123, M],
+  ['يوسف', 'Yusuf', 111, M],
+  ['الرعد', "Ar-Ra'd", 43, D],
+  ['إبراهيم', 'Ibrahim', 52, M],
+  ['الحجر', 'Al-Hijr', 99, M],
+  ['النحل', 'An-Nahl', 128, M],
+  ['الإسراء', 'Al-Isra', 111, M],
+  ['الكهف', 'Al-Kahf', 110, M],
+  ['مريم', 'Maryam', 98, M],
+  ['طه', 'Taha', 135, M],
+  ['الأنبياء', 'Al-Anbiya', 112, M],
+  ['الحج', 'Al-Hajj', 78, D],
+  ['المؤمنون', "Al-Mu'minun", 118, M],
+  ['النور', 'An-Nur', 64, D],
+  ['الفرقان', 'Al-Furqan', 77, M],
+  ['الشعراء', "Ash-Shu'ara", 227, M],
+  ['النمل', 'An-Naml', 93, M],
+  ['القصص', 'Al-Qasas', 88, M],
+  ['العنكبوت', "Al-'Ankabut", 69, M],
+  ['الروم', 'Ar-Rum', 60, M],
+  ['لقمان', 'Luqman', 34, M],
+  ['السجدة', 'As-Sajdah', 30, M],
+  ['الأحزاب', 'Al-Ahzab', 73, D],
+  ['سبأ', 'Saba', 54, M],
+  ['فاطر', 'Fatir', 45, M],
+  ['يس', 'Ya-Sin', 83, M],
+  ['الصافات', 'As-Saffat', 182, M],
+  ['ص', 'Sad', 88, M],
+  ['الزمر', 'Az-Zumar', 75, M],
+  ['غافر', 'Ghafir', 85, M],
+  ['فصلت', 'Fussilat', 54, M],
+  ['الشورى', 'Ash-Shura', 53, M],
+  ['الزخرف', 'Az-Zukhruf', 89, M],
+  ['الدخان', 'Ad-Dukhan', 59, M],
+  ['الجاثية', 'Al-Jathiyah', 37, M],
+  ['الأحقاف', 'Al-Ahqaf', 35, M],
+  ['محمد', 'Muhammad', 38, D],
+  ['الفتح', 'Al-Fath', 29, D],
+  ['الحجرات', 'Al-Hujurat', 18, D],
+  ['ق', 'Qaf', 45, M],
+  ['الذاريات', 'Adh-Dhariyat', 60, M],
+  ['الطور', 'At-Tur', 49, M],
+  ['النجم', 'An-Najm', 62, M],
+  ['القمر', 'Al-Qamar', 55, M],
+  ['الرحمن', 'Ar-Rahman', 78, D],
+  ['الواقعة', "Al-Waqi'ah", 96, M],
+  ['الحديد', 'Al-Hadid', 29, D],
+  ['المجادلة', 'Al-Mujadilah', 22, D],
+  ['الحشر', 'Al-Hashr', 24, D],
+  ['الممتحنة', 'Al-Mumtahanah', 13, D],
+  ['الصف', 'As-Saff', 14, D],
+  ['الجمعة', "Al-Jumu'ah", 11, D],
+  ['المنافقون', 'Al-Munafiqun', 11, D],
+  ['التغابن', 'At-Taghabun', 18, D],
+  ['الطلاق', 'At-Talaq', 12, D],
+  ['التحريم', 'At-Tahrim', 12, D],
+  ['الملك', 'Al-Mulk', 30, M],
+  ['القلم', 'Al-Qalam', 52, M],
+  ['الحاقة', 'Al-Haqqah', 52, M],
+  ['المعارج', "Al-Ma'arij", 44, M],
+  ['نوح', 'Nuh', 28, M],
+  ['الجن', 'Al-Jinn', 28, M],
+  ['المزمل', 'Al-Muzzammil', 20, M],
+  ['المدثر', 'Al-Muddaththir', 56, M],
+  ['القيامة', 'Al-Qiyamah', 40, M],
+  ['الإنسان', 'Al-Insan', 31, D],
+  ['المرسلات', 'Al-Mursalat', 50, M],
+  ['النبأ', 'An-Naba', 40, M],
+  ['النازعات', "An-Nazi'at", 46, M],
+  ['عبس', "'Abasa", 42, M],
+  ['التكوير', 'At-Takwir', 29, M],
+  ['الانفطار', 'Al-Infitar', 19, M],
+  ['المطففين', 'Al-Mutaffifin', 36, M],
+  ['الانشقاق', 'Al-Inshiqaq', 25, M],
+  ['البروج', 'Al-Buruj', 22, M],
+  ['الطارق', 'At-Tariq', 17, M],
+  ['الأعلى', "Al-A'la", 19, M],
+  ['الغاشية', 'Al-Ghashiyah', 26, M],
+  ['الفجر', 'Al-Fajr', 30, M],
+  ['البلد', 'Al-Balad', 20, M],
+  ['الشمس', 'Ash-Shams', 15, M],
+  ['الليل', 'Al-Layl', 21, M],
+  ['الضحى', 'Ad-Duha', 11, M],
+  ['الشرح', 'Ash-Sharh', 8, M],
+  ['التين', 'At-Tin', 8, M],
+  ['العلق', "Al-'Alaq", 19, M],
+  ['القدر', 'Al-Qadr', 5, M],
+  ['البينة', 'Al-Bayyinah', 8, D],
+  ['الزلزلة', 'Az-Zalzalah', 8, D],
+  ['العاديات', "Al-'Adiyat", 11, M],
+  ['القارعة', "Al-Qari'ah", 11, M],
+  ['التكاثر', 'At-Takathur', 8, M],
+  ['العصر', "Al-'Asr", 3, M],
+  ['الهمزة', 'Al-Humazah', 9, M],
+  ['الفيل', 'Al-Fil', 5, M],
+  ['قريش', 'Quraysh', 4, M],
+  ['الماعون', "Al-Ma'un", 7, M],
+  ['الكوثر', 'Al-Kawthar', 3, M],
+  ['الكافرون', 'Al-Kafirun', 6, M],
+  ['النصر', 'An-Nasr', 3, D],
+  ['المسد', 'Al-Masad', 5, M],
+  ['الإخلاص', 'Al-Ikhlas', 4, M],
+  ['الفلق', 'Al-Falaq', 5, M],
+  ['الناس', 'An-Nas', 6, M],
+];
+
+export const SURAHS: readonly Surah[] = (() => {
+  let offset = 0;
+  return ROWS.map(([nameAr, nameEn, ayahCount, revelation], i) => {
+    const s: Surah = { id: i + 1, nameAr, nameEn, ayahCount, revelation, firstGlobalAyah: offset + 1 };
+    offset += ayahCount;
+    return s;
+  });
+})();
+
+export const TOTAL_AYAHS = 6236;
