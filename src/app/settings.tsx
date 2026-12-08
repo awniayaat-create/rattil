@@ -1,5 +1,7 @@
 import { Alert, Linking, Switch, Text } from 'react-native';
-import { FREE_DAILY_FEEDBACK, RECITERS } from '../core';
+import { useState } from 'react';
+import { FREE_DAILY_FEEDBACK, formatBytes, RECITERS } from '../core';
+import { useServices } from '../container';
 import { useT } from '../i18n';
 import { cancelDailyReminder, scheduleDailyReminder } from '../services/reminders';
 import { useProgress } from '../state/progress';
@@ -12,6 +14,8 @@ export default function Settings() {
   const t = useTheme();
   const st = useSettings();
   const reset = useProgress((p) => p.reset);
+  const { audio } = useServices();
+  const [bytes, setBytes] = useState(() => audio.totalBytes());
 
   const toggleReminder = async (enabled: boolean) => {
     if (enabled) {
@@ -73,6 +77,25 @@ export default function Settings() {
               <Chip key={g} label={String(g)} selected={st.dailyGoal === g} onPress={() => st.set({ dailyGoal: g })} />
             ))}
           </Row>
+        </Row>
+      </Card>
+
+      <Card>
+        <Row style={{ justifyContent: 'space-between' }}>
+          <Body>{s.settings.autoStop}</Body>
+          <Switch value={st.autoStop} onValueChange={(v) => st.set({ autoStop: v })} />
+        </Row>
+        <Row style={{ justifyContent: 'space-between' }}>
+          <Body>{`${s.settings.downloads}: ${formatBytes(bytes)}`}</Body>
+          <Button
+            kind="secondary"
+            label={s.settings.deleteDownloads}
+            disabled={bytes === 0}
+            onPress={() => {
+              audio.deleteAll();
+              setBytes(audio.totalBytes());
+            }}
+          />
         </Row>
       </Card>
 

@@ -18,7 +18,7 @@ import { useTheme } from '../ui/theme';
 export default function TogetherScreen() {
   const s = useT();
   const t = useTheme();
-  const { quran } = useServices();
+  const { audio } = useServices();
   const reciterId = useSettings((st) => st.reciterId);
   const [range, setRange] = useState<Range>({ surah: 1, from: 1, to: 7 });
   const [name, setName] = useState('');
@@ -96,7 +96,7 @@ export default function TogetherScreen() {
           key={`${live.cursor}`}
           ayahKey={ayah.key}
           expectedText={ayah.text}
-          referenceUrl={quran.audioUrl(ayah, reciterId)}
+          referenceUrl={audio.resolve(ayah, reciterId)}
           mode="together"
           onScored={(score) => dispatch({ type: 'submit', score })}
         />

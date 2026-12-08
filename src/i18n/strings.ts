@@ -74,7 +74,11 @@ export const ar = {
     system: 'النظام',
     light: 'فاتح',
     dark: 'داكن',
+    autoStop: 'إيقاف التسجيل تلقائيًا عند انتهاء التلاوة',
+    downloads: 'التنزيلات دون اتصال',
+    deleteDownloads: 'حذف كل التنزيلات',
   },
+  offline: { download: 'تنزيل', downloading: 'جارٍ التنزيل', downloaded: 'منزّلة', cancel: 'إلغاء', remove: 'حذف', estimate: 'الحجم التقريبي' },
   common: { loading: 'جارٍ التحميل…', error: 'حدث خطأ. تحقّق من الاتصال وحاول مجددًا.', retry: 'إعادة', surah: 'سورة', ayah: 'آية', cancel: 'إلغاء', done: 'تم' },
 };
 
@@ -156,6 +160,10 @@ export const en: Strings = {
     system: 'System',
     light: 'Light',
     dark: 'Dark',
+    autoStop: 'Stop recording automatically when you finish',
+    downloads: 'Offline downloads',
+    deleteDownloads: 'Delete all downloads',
   },
+  offline: { download: 'Download', downloading: 'Downloading', downloaded: 'Downloaded', cancel: 'Cancel', remove: 'Remove', estimate: 'Approx. size' },
   common: { loading: 'Loading…', error: 'Something went wrong. Check your connection and retry.', retry: 'Retry', surah: 'Surah', ayah: 'Ayah', cancel: 'Cancel', done: 'Done' },
 };

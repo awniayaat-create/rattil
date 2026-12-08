@@ -4,6 +4,7 @@ import { FlatList, Text, View } from 'react-native';
 import { getSurah, type Ayah } from '../../core';
 import { useServices } from '../../container';
 import { useAyahPlayer } from '../../features/audio';
+import { DownloadBar } from '../../features/DownloadBar';
 import { useSurahAyahs } from '../../features/useQuran';
 import { useT } from '../../i18n';
 import { useSettings } from '../../state/settings';
@@ -17,11 +18,11 @@ export default function SurahScreen() {
   const surah = getSurah(surahId);
   const s = useT();
   const t = useTheme();
-  const { quran } = useServices();
+  const { audio } = useServices();
   const reciterId = useSettings((st) => st.reciterId);
   const q = useSurahAyahs(surahId);
   const [playing, setPlaying] = useState<Ayah | null>(null);
-  const player = useAyahPlayer(playing ? quran.audioUrl(playing, reciterId) : null, { autoPlay: true });
+  const player = useAyahPlayer(playing ? audio.resolve(playing, reciterId) : null, { autoPlay: true });
 
   const toggle = (a: Ayah) => {
     if (playing?.key === a.key) return player.playing ? player.pause() : void player.play();
@@ -41,9 +42,12 @@ export default function SurahScreen() {
           keyExtractor={(a) => a.key}
           initialNumToRender={8}
           ListHeaderComponent={
-            surahId !== 1 && surahId !== 9 ? (
-              <Text style={{ textAlign: 'center', fontSize: 24, color: t.colors.text, marginBottom: 8 }}>{s.quran.basmala}</Text>
-            ) : undefined
+            <View style={{ gap: 10 }}>
+              <DownloadBar surah={surahId} />
+              {surahId !== 1 && surahId !== 9 ? (
+                <Text style={{ textAlign: 'center', fontSize: 24, color: t.colors.text, marginBottom: 8 }}>{s.quran.basmala}</Text>
+              ) : null}
+            </View>
           }
           renderItem={({ item }) => (
             <Card>

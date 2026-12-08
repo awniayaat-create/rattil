@@ -6,3 +6,5 @@ export * from './memorization';
 export * from './progress';
 export * from './together';
 export * from './entitlements';
+export * from './audio';
+export * from './offline';

@@ -14,7 +14,7 @@ const QUIZ_LENGTH = 5;
 
 export default function NextAyahScreen() {
   const s = useT();
-  const { quran } = useServices();
+  const { audio } = useServices();
   const reciterId = useSettings((st) => st.reciterId);
   const [range, setRange] = useState<Range>({ surah: 67, from: 1, to: 10 });
   const [quiz, setQuiz] = useState<NextAyahItem[] | null>(null);
@@ -25,7 +25,7 @@ export default function NextAyahScreen() {
   const item = quiz?.[i];
   const prompt = item ? q.data?.[parseKey(item.prompt).ayah - 1] : undefined;
   const answer = item ? q.data?.[parseKey(item.answer).ayah - 1] : undefined;
-  const promptUrl = useMemo(() => (item ? quran.audioUrl(parseKey(item.prompt), reciterId) : null), [item, quran, reciterId]);
+  const promptUrl = useMemo(() => (item ? audio.resolve(parseKey(item.prompt), reciterId) : null), [item, audio, reciterId]);
   const promptPlayer = useAyahPlayer(promptUrl, { autoPlay: true });
 
   const start = () => {
@@ -73,7 +73,7 @@ export default function NextAyahScreen() {
             key={answer.key}
             ayahKey={answer.key}
             expectedText={answer.text}
-            referenceUrl={quran.audioUrl(answer, reciterId)}
+            referenceUrl={audio.resolve(answer, reciterId)}
             mode="next-ayah"
             mask={3}
             allowListen={false}
