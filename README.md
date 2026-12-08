@@ -38,6 +38,13 @@ cd server/asr && docker build -t rattil-asr . && docker run -p 8000:8000 rattil-
 cp .env.example .env   # set EXPO_PUBLIC_ASR_URL=http://<your-ip>:8000
 ```
 
+### الحسابات والمزامنة · Accounts & sync (optional)
+```bash
+supabase link --project-ref <ref> && supabase db push    # applies supabase/migrations
+# .env → EXPO_PUBLIC_SUPABASE_URL / EXPO_PUBLIC_SUPABASE_ANON_KEY
+```
+Enable **Anonymous sign-ins** in the Supabase dashboard (Auth → Providers).
+
 ## هيكل المشروع · Project layout
 ```
 src/
@@ -49,6 +56,7 @@ src/
   state/        zustand stores (persisted)
   i18n/ ui/     strings (ar/en), theme & components
 server/asr/     FastAPI + Quran-tuned Whisper
+supabase/       migrations (RLS) + SQL tests
 docs/           STUDY.md · ARCHITECTURE.md · DATA_SOURCES.md
 ```
 

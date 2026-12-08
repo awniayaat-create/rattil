@@ -4,8 +4,14 @@ import { StatusBar } from 'expo-status-bar';
 import { useState } from 'react';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { createServices, ServicesContext } from '../container';
+import { useAutoSync } from '../features/useSync';
 import { useT } from '../i18n';
 import { useTheme } from '../ui/theme';
+
+function SyncAgent() {
+  useAutoSync();
+  return null;
+}
 
 function RootStack() {
   const t = useTheme();
@@ -27,6 +33,8 @@ function RootStack() {
         <Stack.Screen name="next-ayah" options={{ title: s.practice.nextAyah }} />
         <Stack.Screen name="together" options={{ title: s.practice.together }} />
         <Stack.Screen name="settings" options={{ title: s.settings.title, presentation: 'modal' }} />
+        <Stack.Screen name="account" options={{ title: s.account.title }} />
+        <Stack.Screen name="together-online" options={{ title: s.online.title }} />
       </Stack>
     </>
   );
@@ -39,6 +47,7 @@ export default function RootLayout() {
     <SafeAreaProvider>
       <ServicesContext.Provider value={services}>
         <QueryClientProvider client={queryClient}>
+          <SyncAgent />
           <RootStack />
         </QueryClientProvider>
       </ServicesContext.Provider>

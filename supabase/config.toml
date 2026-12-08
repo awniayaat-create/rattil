@@ -1,0 +1,11 @@
+# Minimal Supabase CLI config (local dev & CI). See https://supabase.com/docs/guides/local-development
+project_id = "rattil"
+
+[db]
+major_version = 15
+
+[auth]
+enable_anonymous_sign_ins = true
+
+[auth.email]
+enable_signup = true
