@@ -1,0 +1,31 @@
+/**
+ * Composition root: the only place where concrete implementations are chosen.
+ * Screens get dependencies via useServices(), which keeps them testable and
+ * lets us swap data sources / ASR backends without touching UI code.
+ */
+import { createContext, useContext } from 'react';
+import { JsonCache } from './data/cache';
+import { config } from './data/config';
+import { RemoteQuranRepository, type QuranRepository } from './data/quranRepository';
+import { createSpeechRecognizer, type SpeechRecognizer } from './services/speech';
+import { asyncStorageStore } from './services/storage';
+
+export interface Services {
+  quran: QuranRepository;
+  speech: SpeechRecognizer;
+}
+
+export function createServices(): Services {
+  return {
+    quran: new RemoteQuranRepository(config, new JsonCache(asyncStorageStore, 1)),
+    speech: createSpeechRecognizer(config.asrUrl, config.asrApiKey),
+  };
+}
+
+export const ServicesContext = createContext<Services | null>(null);
+
+export function useServices(): Services {
+  const s = useContext(ServicesContext);
+  if (!s) throw new Error('ServicesContext missing — wrap the app in <ServicesContext.Provider>');
+  return s;
+}
