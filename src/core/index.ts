@@ -10,3 +10,4 @@ export * from './audio';
 export * from './offline';
 export * from './tajweed';
 export * from './melody';
+export * from './stream';

@@ -1,8 +1,8 @@
 import * as Haptics from 'expo-haptics';
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState, type MutableRefObject } from 'react';
 import { Text } from 'react-native';
 import type { MaskLevel, PracticeMode, RecitationResult } from '../core';
-import { visibilityMask, splitDisplayWords } from '../core';
+import { followProgress, splitDisplayWords, visibilityMask } from '../core';
 import { useT } from '../i18n';
 import { SpeechUnavailableError } from '../services/speech';
 import { useProgress } from '../state/progress';
@@ -10,7 +10,9 @@ import { useSettings } from '../state/settings';
 import { Body, Button, Card, Row } from '../ui/components';
 import { QuranText } from '../ui/QuranText';
 import { useTheme } from '../ui/theme';
-import { useAyahPlayer, useRecitationRecorder } from './audio';
+import { useAyahPlayer } from './audio';
+import { useOnDeviceCapture, useServerCapture, type Capture } from './capture';
+import { useAsrMode } from './useAsrMode';
 import { FeedbackView } from './FeedbackView';
 import { FeedbackLimitError, useRecitationFeedback } from './useFeedback';
 
@@ -30,13 +32,44 @@ interface Props {
  * The core practice loop shared by every mode:
  * listen → record → transcribe → word-level feedback (or self-check fallback).
  */
-export function RecitationPanel({ ayahKey, expectedText, referenceUrl, mode, mask = 0, allowListen = true, onScored }: Props) {
+export function RecitationPanel(props: Props) {
+  const asr = useAsrMode();
+  // Each strategy owns native resources, so mount exactly one (remount on change).
+  return asr === 'on-device' ? <OnDevicePanel key="device" {...props} /> : <ServerPanel key="server" {...props} />;
+}
+
+function useSilenceStop() {
+  const autoStop = useSettings((st) => st.autoStop);
+  const stopRef = useRef<() => void>(() => undefined);
+  return { stopRef, onSilence: autoStop ? () => stopRef.current() : undefined };
+}
+
+function ServerPanel(props: Props) {
+  const { stopRef, onSilence } = useSilenceStop();
+  const capture = useServerCapture({ onSilence });
+  return <PanelBody {...props} capture={capture} stopRef={stopRef} />;
+}
+
+function OnDevicePanel(props: Props) {
+  const { stopRef, onSilence } = useSilenceStop();
+  const capture = useOnDeviceCapture({ onSilence });
+  return <PanelBody {...props} capture={capture} stopRef={stopRef} />;
+}
+
+function PanelBody({
+  ayahKey,
+  expectedText,
+  referenceUrl,
+  mode,
+  mask = 0,
+  allowListen = true,
+  onScored,
+  capture: rec,
+  stopRef,
+}: Props & { capture: Capture; stopRef: MutableRefObject<() => void> }) {
   const s = useT();
   const t = useTheme();
   const player = useAyahPlayer(referenceUrl);
-  const autoStop = useSettings((st) => st.autoStop);
-  const stopRef = useRef<() => void>(() => undefined);
-  const rec = useRecitationRecorder({ onSilence: autoStop ? () => stopRef.current() : undefined });
   const feedback = useRecitationFeedback();
   const recordAttempt = useProgress((st) => st.record);
   const [result, setResult] = useState<RecitationResult | null>(null);
@@ -44,6 +77,8 @@ export function RecitationPanel({ ayahKey, expectedText, referenceUrl, mode, mas
   const [revealed, setRevealed] = useState(false);
 
   const wordCount = splitDisplayWords(expectedText).length;
+  // Live word-by-word follow while reciting (on-device partial transcripts).
+  const reached = rec.phase === 'recording' && rec.liveText ? followProgress(expectedText, rec.liveText) : -1;
   const visible = result || revealed ? undefined : visibilityMask(wordCount, mask);
 
   const onRecord = async () => {
@@ -56,10 +91,18 @@ export function RecitationPanel({ ayahKey, expectedText, referenceUrl, mode, mas
 
   const onStop = async () => {
     if (rec.phase !== 'recording') return; // manual stop and auto-stop may race
-    const { uri, durationSec } = await rec.stop();
-    if (!uri) return;
+    const res = await rec.stop();
+    if (!res || (!res.uri && !res.transcript)) return;
     feedback.mutate(
-      { audioUri: uri, expectedText, ayahKey, mode, userDurationSec: durationSec, referenceDurationSec: player.durationSec },
+      {
+        audioUri: res.uri,
+        transcript: res.transcript,
+        expectedText,
+        ayahKey,
+        mode,
+        userDurationSec: res.durationSec,
+        referenceDurationSec: player.durationSec,
+      },
       {
         onSuccess: (r) => {
           setResult(r);
@@ -89,7 +132,7 @@ export function RecitationPanel({ ayahKey, expectedText, referenceUrl, mode, mas
   return (
     <>
       <Card>
-        <QuranText text={expectedText} visible={visible} feedback={result?.words} />
+        <QuranText text={expectedText} visible={visible} feedback={result?.words} reachedIndex={reached} />
         {mask > 0 && !revealed && !result ? <Button kind="secondary" label={s.practice.reveal} onPress={() => setRevealed(true)} /> : null}
       </Card>
 
@@ -105,6 +148,8 @@ export function RecitationPanel({ ayahKey, expectedText, referenceUrl, mode, mas
       </Row>
 
       {rec.phase === 'denied' ? <Body muted center>{s.practice.micDenied}</Body> : null}
+      {rec.phase === 'processing' ? <Body muted center>{s.practice.analyzing}</Body> : null}
+      {rec.phase === 'error' ? <Body muted center>{s.common.error}</Body> : null}
       {feedback.isPending ? <Body muted center>{s.practice.analyzing}</Body> : null}
       {feedback.error instanceof FeedbackLimitError ? (
         <Card>

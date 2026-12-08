@@ -64,6 +64,14 @@ Uthmani ayah text (never altered) ───────────────�
 - Melody: `yin()` gives an f0 estimate on-device, and the server sends pYIN tracks. `melodySimilarity()` converts both tracks to semitones relative to their median (so the key doesn't matter), smooths and downsamples them, then compares them with banded DTW (so tempo doesn't matter). The result is a 0–100 score.
 - `analyzeRecitation()` combines accuracy, tajweed and melody. Any part missing from the recogniser is simply skipped.
 
+### On-device recognition & live follow
+- `features/capture.ts` exposes one `Capture` interface with two strategies, and the practice UI doesn't know which one is running:
+  - **server**: expo-audio records m4a with metering for the VAD, and the file is sent to `/v1/analyze` afterwards.
+  - **on-device**: expo-audio's `AudioStream` streams 16 kHz float32 PCM, also written to WAV. Every 1.5 s a single-flight partial decode runs whisper.cpp (via `whisper.rn`) on the last 30 s. `TranscriptStabilizer` commits the words two hypotheses agree on, and `followProgress()` highlights the reached word in the mushaf. On stop, a final decode with token timestamps produces timed words for the tajweed checks.
+- `services/modelManager.ts` downloads the ggml model once (through a `.part` file). `whisper.rn` is imported lazily so Expo Go still runs.
+- The free-tier quota only applies to server recognition, because on-device recognition costs us nothing.
+- Settings → Recitation recognition: auto, on-device or server.
+
 ### Why the ASR is remote first
 The scoring engine only needs a transcript. A self-hosted Quran-tuned Whisper
 (`server/asr`) gives good accuracy today without adding hundreds of MB to the
