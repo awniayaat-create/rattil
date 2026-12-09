@@ -1,0 +1,52 @@
+name: Android APK
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    tags: ['v*']
+  pull_request:
+    paths: ['.github/workflows/android.yml', 'app.json', 'package.json']
+
+concurrency:
+  group: android-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  apk:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    env:
+      # Public config only; leave unset to build the self-contained (local-only) app.
+      EXPO_PUBLIC_ASR_URL: ${{ vars.EXPO_PUBLIC_ASR_URL }}
+      EXPO_PUBLIC_WHISPER_MODEL_URL: ${{ vars.EXPO_PUBLIC_WHISPER_MODEL_URL }}
+      EXPO_PUBLIC_SUPABASE_URL: ${{ vars.EXPO_PUBLIC_SUPABASE_URL }}
+      EXPO_PUBLIC_SUPABASE_ANON_KEY: ${{ vars.EXPO_PUBLIC_SUPABASE_ANON_KEY }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 17
+      - uses: gradle/actions/setup-gradle@v4
+      - run: npm ci
+      - name: Generate native Android project
+        run: npx expo prebuild --platform android --no-install
+      - name: Build release APK (arm64)
+        working-directory: android
+        # Signed with the debug keystore from the Expo template: installable for testing, not for Play upload.
+        run: ./gradlew assembleRelease -PreactNativeArchitectures=arm64-v8a --no-daemon
+      - name: Rename
+        run: |
+          mkdir -p dist
+          cp android/app/build/outputs/apk/release/app-release.apk "dist/rattil-$(node -p "require('./package.json').version")-${GITHUB_SHA::7}.apk"
+          ls -la dist
+      - uses: actions/upload-artifact@v4
+        with:
+          name: rattil-android-apk
+          path: dist/*.apk
+          retention-days: 30
